@@ -41,6 +41,34 @@ def validate_int_range(val, name: str, min_val: int, max_val: int) -> int:
     return val_int
 
 
+def build_register_commands(
+    fsp: str,
+    sn: str,
+    line_profile: int,
+    srv_profile: int,
+    vlan: int,
+    gemport: int = 1,
+    user_vlan: int = 1,
+    ont_id: str = "<ONT_ID>",
+) -> list[str]:
+    """ONT kayıt ve service-port tanımlama için Huawei OLT CLI komutlarını üretir."""
+    frame, slot, port = validate_fsp(fsp)
+    sn = validate_sn(sn)
+    line_profile = validate_int_range(line_profile, "Line Profile ID", 1, 4096)
+    srv_profile = validate_int_range(srv_profile, "Service Profile ID", 1, 4096)
+    vlan = validate_int_range(vlan, "VLAN ID", 1, 4094)
+    gemport = validate_int_range(gemport, "Gemport ID", 1, 128)
+    user_vlan = validate_int_range(user_vlan, "User VLAN", 1, 4094)
+
+    return [
+        f"interface gpon {frame}/{slot}",
+        f"ont confirm {port} sn-auth {sn} omci ont-lineprofile-id {line_profile} ont-srvprofile-id {srv_profile}",
+        f"display ont info by-sn {sn}",
+        "quit",
+        f"service-port vlan {vlan} gpon {frame}/{slot}/{port} ont {ont_id} gemport {gemport} multi-service user-vlan {user_vlan} tag-transform translate",
+    ]
+
+
 class HuaweiOLT:
     """
     Huawei OLT (MA5680T) Simülasyon / Mock Yönetim Sınıfı.

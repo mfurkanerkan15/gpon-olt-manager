@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
     QFormLayout, QFrame, QHeaderView, QScrollArea
 )
 from PySide6.QtGui import QFont, QTextCursor, QIcon
-from olt_manager import HuaweiOLT, validate_sn, validate_fsp
+from olt_manager import HuaweiOLT, validate_sn, validate_fsp, build_register_commands
 
 # ----------------- LOGGING CONFIGURATION -----------------
 if getattr(sys, 'frozen', False):
@@ -655,6 +655,26 @@ class MainWindow(QMainWindow):
         srv_profile = self.srvprofile.value()
         gemport = self.gemport.value()
         user_vlan = self.user_vlan.value()
+
+        try:
+            preview_cmds = build_register_commands(
+                fsp, sn, line_profile, srv_profile, vlan, gemport, user_vlan
+            )
+        except ValueError as e:
+            QMessageBox.warning(self, "Doğrulama Hatası", str(e))
+            return
+
+        cmd_block = "\n".join(preview_cmds)
+        reply = QMessageBox.question(
+            self,
+            "Komut Önizleme ve Onay",
+            f"Aşağıdaki komutlar OLT cihazına gönderilecektir:\n\n{cmd_block}\n\nDevam etmek istiyor musunuz?",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        if reply != QMessageBox.Yes:
+            self.log_msg(f"ONT kayıt işlemi kullanıcı tarafından iptal edildi (SN: {sn}).", "warning")
+            return
         
         self.log_msg(f"ONT kaydı başlatıldı. SN: {sn}, F/S/P: {fsp}", "info")
         self.auto_btn.setEnabled(False)
