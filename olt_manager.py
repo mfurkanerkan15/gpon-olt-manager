@@ -41,6 +41,14 @@ def validate_int_range(val, name: str, min_val: int, max_val: int) -> int:
     return val_int
 
 
+def calculate_vlan(slot: int, port: int, base_vlan: int = 2000, ports_per_slot: int = 24) -> int:
+    """Örnek operatör şemasına göre slot/port bilgisinden VLAN ID hesaplar."""
+    slot = validate_int_range(slot, "Slot", 0, 99)
+    port = validate_int_range(port, "Port", 0, 99)
+    vlan_id = base_vlan + (slot * ports_per_slot) + port
+    return validate_int_range(vlan_id, "VLAN ID", 1, 4094)
+
+
 def build_register_commands(
     fsp: str,
     sn: str,

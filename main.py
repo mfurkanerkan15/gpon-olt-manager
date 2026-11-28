@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
     QFormLayout, QFrame, QHeaderView, QScrollArea
 )
 from PySide6.QtGui import QFont, QTextCursor, QIcon
-from olt_manager import HuaweiOLT, validate_sn, validate_fsp, build_register_commands
+from olt_manager import HuaweiOLT, validate_sn, validate_fsp, build_register_commands, calculate_vlan
 
 # ----------------- LOGGING CONFIGURATION -----------------
 if getattr(sys, 'frozen', False):
@@ -729,11 +729,10 @@ class MainWindow(QMainWindow):
         
         try:
             frame, slot, port = validate_fsp(fsp)
-            vlan_id = 2000 + (slot * 24) + port
-            if 1 <= vlan_id <= 4094:
-                self.vlan.setValue(vlan_id)
-                self.statusBar().showMessage(f"VLAN otomatik ayarlandı: {vlan_id}")
-                self.log_msg(f"✓ Port konumuna göre VLAN ID otomatik hesaplandı: {vlan_id} (F/S/P: {fsp})", "success")
+            vlan_id = calculate_vlan(slot, port)
+            self.vlan.setValue(vlan_id)
+            self.statusBar().showMessage(f"VLAN otomatik ayarlandı: {vlan_id}")
+            self.log_msg(f"✓ Port konumuna göre VLAN ID otomatik hesaplandı: {vlan_id} (F/S/P: {fsp})", "success")
         except ValueError:
             pass
 
