@@ -665,14 +665,10 @@ class MainWindow(QMainWindow):
             return
 
         cmd_block = "\n".join(preview_cmds)
-        reply = QMessageBox.question(
-            self,
+        if not self.confirm_action(
             "Komut Önizleme ve Onay",
             f"Aşağıdaki komutlar OLT cihazına gönderilecektir:\n\n{cmd_block}\n\nDevam etmek istiyor musunuz?",
-            QMessageBox.Yes | QMessageBox.No,
-            QMessageBox.No,
-        )
-        if reply != QMessageBox.Yes:
+        ):
             self.log_msg(f"ONT kayıt işlemi kullanıcı tarafından iptal edildi (SN: {sn}).", "warning")
             return
         
@@ -736,6 +732,18 @@ class MainWindow(QMainWindow):
         except ValueError:
             pass
 
+    def confirm_action(self, title: str, text: str) -> bool:
+        """Evet/Hayır butonlu Türkçe onay penceresi gösterir."""
+        msg_box = QMessageBox(self)
+        msg_box.setIcon(QMessageBox.Question)
+        msg_box.setWindowTitle(title)
+        msg_box.setText(text)
+        yes_btn = msg_box.addButton("Evet", QMessageBox.YesRole)
+        no_btn = msg_box.addButton("Hayır", QMessageBox.NoRole)
+        msg_box.setDefaultButton(no_btn)
+        msg_box.exec()
+        return msg_box.clickedButton() == yes_btn
+
     def delete_ont_confirm(self):
         """
         Modem silme öncesi format doğrulaması ve onay penceresi gösterir.
@@ -751,13 +759,10 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Geçersiz Seri Numarası", str(e))
             return
 
-        reply = QMessageBox.question(
-            self, 'Modem Silme Onayı',
+        if self.confirm_action(
+            "Modem Silme Onayı",
             f"⚠️ DİKKAT: '{sn}' seri numaralı modemin OLT üzerindeki TÜM kayıtları ve servis portları silinecektir.\n\nDevam etmek istiyor musunuz?",
-            QMessageBox.Yes | QMessageBox.No, QMessageBox.No
-        )
-
-        if reply == QMessageBox.Yes:
+        ):
             self.delete_ont_action(sn)
 
     def delete_ont_action(self, sn):
