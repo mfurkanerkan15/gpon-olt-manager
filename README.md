@@ -1,15 +1,16 @@
-# GPON OLT Manager (Simulation Edition)
+# GPON OLT Manager
 
 <p align="center">
   <b>Provisioning, Deprovisioning & VLAN Management Tool for Huawei GPON OLTs (MA5680T)</b><br>
-  <i>PySide6 (Qt6) GUI, Automatic ONT Discovery & Dynamic VLAN Calculation</i>
+  <i>PySide6 (Qt6) GUI, Automatic ONT Discovery, CLI Command Preview & Dynamic VLAN Calculation</i>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&logoColor=white" alt="Python Version">
   <img src="https://img.shields.io/badge/GUI-PySide6%20(Qt6)-41CD52?logo=qt&logoColor=white" alt="PySide6">
   <img src="https://img.shields.io/badge/OLT-Huawei%20MA5680T-E60012?logo=huawei&logoColor=white" alt="Huawei OLT">
-  <img src="https://img.shields.io/badge/Edition-Simulation-orange" alt="Edition">
+  <a href="https://github.com/mfurkanerkan15/gpon-olt-manager/actions/workflows/tests.yml"><img src="https://github.com/mfurkanerkan15/gpon-olt-manager/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="MIT License"></a>
 </p>
 
 ---
@@ -20,37 +21,32 @@
   <img src="gpon_olt_manager_gui.png" width="95%" alt="GPON OLT Manager GUI Screenshot">
 </p>
 
----
-
-> **Note (Portfolio & Simulation Edition):**  
-> This project is a desktop application developed to demonstrate automated ONT provisioning, deprovisioning, and VLAN management flows on Huawei GPON OLTs.  
-> To test and demo the workflows without physical OLT hardware or network access, backend operations run on a built-in **simulation driver** that mimics CLI responses, discovery queues, and error handling.
+> **Language Note:** This documentation is written in English, while the desktop GUI is in Turkish for field operators.
 
 ---
 
-## Overview
+## Why This Tool?
 
-**GPON OLT Manager** is a desktop utility created to simplify routine modem registration and configuration tasks on Huawei GPON OLTs. It automates common CLI steps required when onboarding new ONTs/ONUs, reducing manual input errors during provisioning.
+Field and NOC engineers often repeat the same error-prone CLI sequence—running `display ont autofind all`, confirming the ONT with line/service profiles, looking up the assigned `ONT-ID`, and binding a `service-port` VLAN—every time a new subscriber modem is brought online. **GPON OLT Manager** replaces those manual steps with a single validated desktop workflow, reducing typos and preventing misconfigurations before commands reach the OLT.
 
-Key workflows include discovering unconfigured ONTs, registering them with designated line/service profiles, calculating port-specific VLAN IDs, and cleanly removing obsolete service-port configurations.
+Originally developed and validated against a live **Huawei MA5680T** OLT via **Netmiko**, this public repository includes a built-in **simulation driver** so every workflow can be tested and demonstrated without physical OLT hardware or network access.
 
 ---
 
 ## Features
 
-- **Dark Theme GUI:** Built with PySide6 (Qt for Python), featuring an eye-friendly dark interface and structured controls.
+- **Hardware-Free Simulation Mode:** Includes a built-in mock driver (`host: mock`) that simulates Huawei CLI responses, autofind discovery queues, and error handling—making it easy to test and demo without an OLT.
 - **ONT Discovery (Autofind):** Scans and lists unconfigured ONTs with serial numbers, equipment models, firmware versions, and detection timestamps.
 - **ONT Registration & VLAN Provisioning:** Automates `ont confirm`, captures the dynamically assigned `ONT-ID`, and configures the corresponding `service-port vlan` with tag transformation rules.
-- **Port-Based VLAN Calculation:** Calculates the VLAN ID automatically using the slot/port formula:
+- **CLI Command Preview (Dry-Run Confirmation):** Displays the exact Huawei CLI commands (`interface gpon`, `ont confirm`, `service-port vlan`) in a confirmation dialog before sending anything to the device.
+- **Port-Based VLAN Calculation:** Automatically calculates the VLAN ID from the selected `F/S/P` location using an example operator-specific scheme:
   $$\text{VLAN} = 2000 + (\text{Slot} \times 24) + \text{Port}$$
 - **ONT Deprovisioning:** Locates active service-ports for a given serial number, runs `undo service-port`, and de-registers the ONT from the GPON interface.
-- **Local Log Access:** Provides quick access to persistent log files directly in the default system text editor.
 - **Input Validation & Safety Checks:**
-  - Sanitization against special characters to avoid invalid CLI inputs.
-  - Regex and range validation for Serial Numbers, Frame/Slot/Port (F/S/P), VLANs, and Profile IDs.
-  - Warning dialog when connecting over unencrypted Telnet.
-- **Asynchronous Execution:** Uses `QThread` workers to run background tasks without blocking the UI.
-- **Application Logging:** Real-time log console in the interface along with rotating file logs (`RotatingFileHandler`).
+  - Sanitization against special characters (`;`, `&`, `|`, `$`, newlines, etc.) to prevent malformed CLI inputs.
+  - Regex and range validation for Serial Numbers, Frame/Slot/Port (`F/S/P`), VLANs, and Profile IDs.
+  - Defaults to **SSH (port 22)** and displays a security warning when switching to unencrypted **Telnet (port 23)**.
+- **Asynchronous Execution & Logging:** Uses `QThread` workers so the UI stays responsive, alongside a real-time log console and rotating file logs (`RotatingFileHandler`) that never log credentials.
 
 ---
 
@@ -59,7 +55,7 @@ Key workflows include discovering unconfigured ONTs, registering them with desig
 ```mermaid
 flowchart TD
     A[PySide6 Graphical Interface] -->|User Action| B[OLTWorker / QThread]
-    B -->|Parameter Validation| C[HuaweiOLT Engine]
+    B -->|Parameter Validation & Preview| C[HuaweiOLT Engine]
     C -->|Sanitize & Validate| D{Inputs Valid?}
     D -->|No| E[Show Warning Dialog]
     D -->|Yes| F[CLI / Simulation Engine]
@@ -75,7 +71,7 @@ flowchart TD
 
 ### 1. Prerequisites
 - Python 3.10 or higher
-- pip package manager
+- `pip` package manager
 
 ### 2. Clone the Repository
 ```bash
@@ -109,11 +105,23 @@ python main.py
 ## Usage (Simulation Mode)
 
 1. Launch the application using `python main.py`.
-2. Click **"OLT'YE BAĞLAN"** (default mock host is pre-configured).
+2. Click **"OLT'YE BAĞLAN"** (default `mock` host and `SSH` are pre-configured).
 3. Click **"YENİ ONT'LERİ BUL"** to load the simulated list of unconfigured ONTs.
-4. Select an ONT from the table (VLAN ID will be calculated automatically) and click **"SEÇİLİ ONT'Yİ KAYDET"**.
-5. To remove a modem, enter its serial number in the deprovisioning box and click **"KAYDI SİL"**.
-6. Use **"Log Dosyasını Aç"** to inspect the local log file.
+4. Select an ONT from the table (VLAN ID is calculated automatically from `F/S/P`) and click **"SEÇİLİ ONT'Yİ KAYDET"**.
+5. Review the **CLI Command Preview** dialog and confirm to execute provisioning.
+6. To remove a modem, enter its serial number in the deprovisioning box and click **"KAYDI SİL"**.
+7. Use **"Log Dosyasını Aç"** to inspect the local log file.
+
+---
+
+## Running Tests
+
+Pure validation, VLAN calculation, and CLI command-generation helpers can be tested independently of the GUI using `pytest`:
+
+```bash
+pip install pytest
+pytest -v
+```
 
 ---
 
@@ -128,6 +136,10 @@ python main.py
 | **User VLAN** | Customer-side VLAN tag mapping (1-4094) | `1` |
 
 ---
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
 
 <p align="center">
   Developed by <b>Muhammed Furkan Erkan</b>
